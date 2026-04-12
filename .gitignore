@@ -2,3 +2,11 @@ node_modules/
 dist/
 *.tsbuildinfo
 .DS_Store
+
+# Swift / Xcode
+CubeColorPicker/.build/
+CubeColorPicker/.swiftpm/
+CubeColorPicker/Demo/CubePickerDemo.xcodeproj/
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/
