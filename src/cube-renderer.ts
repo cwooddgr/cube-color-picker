@@ -225,6 +225,7 @@ function renderFaceGradient(
 
   const p00 = corners[0];
   const p10 = corners[1];
+  const p11 = corners[2];
   const p01 = corners[3];
   const ax = p10.x - p00.x;
   const ay = p10.y - p00.y;
@@ -232,7 +233,30 @@ function renderFaceGradient(
   const by = p01.y - p00.y;
 
   ctx.save();
-  ctx.transform(ax / res, ay / res, bx / res, by / res, p00.x, p00.y);
+
+  // Clip to the exact parallelogram so no antialiased fringe
+  // bleeds at the seams between adjacent faces.
+  ctx.beginPath();
+  ctx.moveTo(p00.x, p00.y);
+  ctx.lineTo(p10.x, p10.y);
+  ctx.lineTo(p11.x, p11.y);
+  ctx.lineTo(p01.x, p01.y);
+  ctx.closePath();
+  ctx.clip();
+
+  // Draw the texture slightly oversized so it fills the clip
+  // region edge-to-edge without any sub-pixel gaps.
+  const extend = 2.0 / res;
+  const ox = p00.x - ax * extend - bx * extend;
+  const oy = p00.y - ay * extend - by * extend;
+  const sx = 1 + 2 * extend;
+  const sy = 1 + 2 * extend;
+
+  ctx.transform(
+    (ax * sx) / res, (ay * sx) / res,
+    (bx * sy) / res, (by * sy) / res,
+    ox, oy,
+  );
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(offscreen, 0, 0);
   ctx.restore();

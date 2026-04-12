@@ -84,6 +84,6 @@ export const AXIS_LABELS: Record<ColorMode, [string, string, string]> = {
 /** Maximum raw values per channel for each mode. */
 export const AXIS_MAX: Record<ColorMode, [number, number, number]> = {
   rgb: [255, 255, 255],
-  hsb: [360, 100, 100],
-  oklch: [100, 40, 360],  // L as 0–100%, C as 0–40 (×100 for display), H as 0–360°
+  hsb: [359, 100, 100],
+  oklch: [100, 40, 359],
 };

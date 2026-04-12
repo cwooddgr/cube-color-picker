@@ -178,15 +178,15 @@ export function valuesToRgb(values: Vec3, mode: ColorMode): RGBColor {
     };
   } else if (mode === 'hsb') {
     return hsbToRgb({
-      h: values.x * 360,
+      h: values.x * 359,
       s: values.y * 100,
       b: values.z * 100,
     });
   } else {
-    // oklch: x=L (0–1), y=C (0–OKLCH_C_MAX), z=H (0–360)
+    // oklch: x=L (0–1), y=C (0–OKLCH_C_MAX), z=H (0–359)
     const l = values.x;
     const c = values.y * OKLCH_C_MAX;
-    const h = values.z * 360;
+    const h = values.z * 359;
     const clamped = gamutClampOklch(l, c, h);
     return oklchToRgb(clamped);
   }
@@ -198,13 +198,13 @@ export function rgbToValues(rgb: RGBColor, mode: ColorMode): Vec3 {
     return { x: rgb.r / 255, y: rgb.g / 255, z: rgb.b / 255 };
   } else if (mode === 'hsb') {
     const hsb = rgbToHsb(rgb);
-    return { x: hsb.h / 360, y: hsb.s / 100, z: hsb.b / 100 };
+    return { x: hsb.h / 359, y: hsb.s / 100, z: hsb.b / 100 };
   } else {
     const oklch = rgbToOklch(rgb);
     return {
       x: oklch.l,
       y: Math.min(oklch.c / OKLCH_C_MAX, 1),
-      z: oklch.h / 360,
+      z: oklch.h / 359,
     };
   }
 }
