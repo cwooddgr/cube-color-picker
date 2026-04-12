@@ -14,7 +14,7 @@ public struct CopyButton: View {
 
     public var body: some View {
         Button(action: copyHex) {
-            Text(copied ? "OK" : "Copy")
+            Image(systemName: copied ? "checkmark" : "doc.on.doc")
                 .font(.system(size: 13))
                 .frame(minWidth: 44)
         }
