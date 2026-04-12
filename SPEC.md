@@ -44,8 +44,8 @@ Three modes, toggled by a setting:
 | Mode | Axis 1 (right-down edge) | Axis 2 (left-down edge) | Axis 3 (vertical edge) |
 |------|--------------------------|-------------------------|------------------------|
 | **RGB** | Red (0–255) | Green (0–255) | Blue (0–255) |
-| **HSB** | Hue (0–360°) | Saturation (0–100%) | Brightness (0–100%) |
-| **OKLCH** | Lightness (0–100%) | Chroma (0–40) | Hue (0–360°) |
+| **HSB** | Hue (0–359°) | Saturation (0–100%) | Brightness (0–100%) |
+| **OKLCH** | Lightness (0–100%) | Chroma (0–40) | Hue (0–359°) |
 
 ### The Faces
 
@@ -103,12 +103,12 @@ Clicking or dragging on a face places the color dot and updates the selected col
 - Axis lines and handles colored red, green, blue
 
 ### HSB Mode
-- Hue: 0–360° (wrapping), Saturation: 0–100%, Brightness: 0–100%
+- Hue: 0–359° (avoids duplicating red at both ends of the axis), Saturation: 0–100%, Brightness: 0–100%
 - Every point in the cube is a valid sRGB color
 - Axis lines and handles colored red, green, blue
 
 ### OKLCH Mode
-- Lightness: 0–1 (displayed as 0–100%), Chroma: 0–0.4 (displayed as 0–40), Hue: 0–360°
+- Lightness: 0–1 (displayed as 0–100%), Chroma: 0–0.4 (displayed as 0–40), Hue: 0–359°
 - **Not every point in the cube is a valid sRGB color.** High-chroma values at extreme lightness fall outside the sRGB gamut.
 - **Gamut clamping**: out-of-gamut colors are automatically clamped by reducing chroma while preserving lightness and hue (binary search). This means faces naturally show where the gamut thins out — colors fade toward gray near the extremes.
 - Axis lines and handles colored gray (L), orange (C), purple (H)
@@ -156,6 +156,11 @@ When `controls: false`, only the cube viewport is rendered — useful for embedd
 4. The fixed axis is set to the cube extent
 5. The color dot appears at the clicked position
 6. During drag, if the cursor moves to an adjacent face, the drag transitions seamlessly
+
+### Modifier Keys (during face drag)
+- **Shift**: constrains the color dot to one axis. The lock direction is determined by the initial drag direction (whichever of the face's two axes the user moves toward first). Useful for adjusting a single channel while holding the other constant.
+- **Option (Alt)**: locks the drag to the current face. The dot clamps to the face edges instead of crossing to an adjacent face. Useful for selecting colors at the very edge of a face.
+- **Shift + Option**: combines both — axis-locked dragging constrained to the current face.
 
 ### Direct Value Entry
 1. User edits the hex display or a channel value field

@@ -78,6 +78,8 @@ The cube represents a 3D color space. Each axis maps to a color channel.
 - **Axis handles** (colored circles on each axis): drag to resize the cube, changing the visible range of that channel.
 - **Face click/drag**: click anywhere on a face to place the color dot and select a color. Drag across faces seamlessly.
 - **Color dot**: shows the selected color's position within the cube.
+- **Shift+drag**: constrains the dot to one axis (determined by initial drag direction).
+- **Option+drag**: locks the dot to the current face, clamping at edges instead of crossing to adjacent faces.
 
 ## License
 
