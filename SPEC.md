@@ -2,197 +2,209 @@
 
 ## Overview
 
-A color picker control that renders a solid 3D rectangular prism (cube when all values are equal) in an isometric projection, oriented so three faces are equally visible. The user selects colors by dragging a handle located at the nearest vertex, which resizes the prism along its axes — each axis corresponding to a color channel. The three visible faces display 2D color gradients that update in real time as the handle moves.
+A color picker control that renders a solid 3D rectangular prism in an isometric projection, oriented so three faces are equally visible. The user resizes the cube by dragging axis handles (one per axis), and selects colors by clicking or dragging on any of the three visible faces. The three visible faces display 2D color gradients that update in real time.
+
+Supports three color space modes: RGB, HSB, and OKLCH.
 
 ## Core Concept
 
 ### The Cube
 
-The prism is displayed in a true isometric projection (camera rotated ~35.26° from horizontal, 45° around vertical), giving equal visual weight to all three visible faces. The **far vertex** (diagonally opposite the viewer) is fixed at the **origin** of the color space (0, 0, 0). The **near vertex** (closest to the viewer) represents the **currently selected color** and hosts the draggable handle.
+The prism is displayed in a true isometric projection (camera rotated ~35.26° from horizontal, 45° around vertical), giving equal visual weight to all three visible faces. The **far vertex** (diagonally opposite the viewer) is fixed at the **origin** of the color space (0, 0, 0). The **near vertex** (closest to the viewer) sits at the intersection of the three visible faces.
 
-The three edges emanating from the far vertex toward the viewer define the three color axes. The prism's extent along each axis equals the current value of that channel.
+The three edges emanating from the far vertex toward the viewer define the three color axes. The cube's extent along each axis is controlled by its corresponding axis handle.
 
 ```
         (0,0,0) ─── far vertex (origin, fixed)
        / |    \
       /  |     \
      /   |      \
-    ◇────┼───────◇    ← adjacent vertices
+    ◇────┼───────◇    ← axis handles (one per axis)
     |    |       |
     |    ◇───────◇
     |   /        |
     |  /         |
     | /          |
-    ◆            ← near vertex (handle = selected color)
+    ●            ← near vertex (color dot indicator)
 ```
+
+### Separated State Model
+
+The cube has two independent pieces of state:
+
+- **Cube extent** (`cubeExtent`): the size of the cube along each axis (0–1 per axis), controlled exclusively by axis handles. Determines the visible range of each color channel and the face gradient ranges.
+- **Selected color** (`dotValues`): the currently selected color (0–1 per axis, each ≤ the corresponding extent), controlled by clicking/dragging on faces. Shown as a color dot on the face surface.
+
+This separation means resizing the cube does not change the selected color (though the color is clamped if it falls outside the new extent), and clicking on a face does not resize the cube.
 
 ### Axis-to-Channel Mapping
 
-Two modes, toggled by a setting:
+Three modes, toggled by a setting:
 
-| Mode | Axis 1 (e.g. right-up edge) | Axis 2 (e.g. left-up edge) | Axis 3 (e.g. vertical edge) |
-|------|----------------------------|---------------------------|----------------------------|
+| Mode | Axis 1 (right-down edge) | Axis 2 (left-down edge) | Axis 3 (vertical edge) |
+|------|--------------------------|-------------------------|------------------------|
 | **RGB** | Red (0–255) | Green (0–255) | Blue (0–255) |
 | **HSB** | Hue (0–360°) | Saturation (0–100%) | Brightness (0–100%) |
-
-The specific axis-to-edge assignment should feel natural and be consistent. The exact mapping (which edge gets which channel) will be determined during implementation based on what feels most intuitive visually — e.g., brightness on the vertical axis in HSB mode is a natural choice.
+| **OKLCH** | Lightness (0–100%) | Chroma (0–40) | Hue (0–360°) |
 
 ### The Faces
 
-Each visible face is a 2D plane defined by two of the three axes. The face displays the **2D color gradient** for those two channels, with the third channel fixed at its current value (set by the handle position).
+Each visible face is a 2D plane defined by two of the three axes. The face displays the **2D color gradient** for those two channels, with the third channel fixed at the cube's current extent on that axis.
 
-For example, in RGB mode, if the selected color is (200, 150, 100):
-- **Face A** (Red × Green plane): shows the R-G gradient at Blue=100
-- **Face B** (Red × Blue plane): shows the R-B gradient at Green=150
-- **Face C** (Green × Blue plane): shows the G-B gradient at Red=200
+For example, in RGB mode with cube extent (1, 1, 1):
+- **Top face** (Blue fixed): shows the R×G gradient at B=255
+- **Right face** (Red fixed): shows the G×B gradient at R=255
+- **Left face** (Green fixed): shows the R×B gradient at G=255
 
-Each face extends from 0 to the current value on each of its two axes. The color at any point on a face is computed from the two varying axis values at that point plus the fixed third axis value.
+Each face extends from 0 to the cube extent on each of its two axes. The faces update in real time as axis handles are dragged.
 
-The faces update in real time as the handle is dragged.
+No edge lines are drawn between adjacent faces — the color gradients provide sufficient visual structure.
 
 ### Axis Labels
 
-The three "back" vertices (the vertices adjacent to the far origin vertex) each display a label for the channel that axis represents. For example, in RGB mode, the vertex at the end of the red axis is labeled "R", green is "G", blue is "B". In HSB mode: "H", "S", "B". Labels sit at the back of the cube, away from the handle, so they don't clutter the interaction area.
+Channel labels (R/G/B, H/S/B, or L/C/H) are displayed at the back vertices — the endpoints of the axis lines — away from the interaction area.
 
-### The Handle
+### Axis Handles
 
-The handle is a visible, interactive control at the near vertex. Visual treatment:
-- A circle, diamond, or crosshair rendered at the vertex position
-- Clearly communicates "draggable" (cursor change on hover, slight scale on hover)
-- Displays the selected color as a fill or border
-- The hit area is generously sized (~44px minimum diameter) for comfortable use on touch devices — the visual indicator can be smaller than the touch target
+Three separate draggable handles, one per axis, positioned at the cube's current extent along each axis (vertices 1, 2, 3 — the axis endpoints of the cube). Each handle:
 
-**Dragging behavior:**
-- The handle moves in 2D screen space; movement is projected onto the currently active (unlocked) 3D axes
-- The prism resizes in real time as the handle moves
-- The handle is clamped to valid axis ranges (cannot go below 0 or above max)
+- Is constrained to move only along its own axis
+- Has a colored fill matching its channel identity (red/green/blue for RGB; lightness-gray/chroma-orange/hue-purple for OKLCH)
+- Has a white ring for visibility against any background
+- Has a generous hit area (≥44px diameter) for touch
+- Shows a glow ring on hover/drag
 
-### Axis Constraints
+Dragging a handle resizes the cube along that axis, updating the face gradients. The selected color (dot) is clamped to stay within the new extent.
 
-The user can constrain handle movement to specific axes by clicking on the axis lines:
+### Color Dot
 
-- **All three axes active** (default): handle moves freely in 3D projected onto 2D
-- **Two axes active**: handle moves freely in the plane defined by those two axes; the third is locked
-- **One axis active**: handle moves only along that axis; the other two are locked
+A small circle placed on one of the three visible faces, showing the currently selected color. The dot:
 
-Visual feedback:
-- **Active axes**: rendered with a brighter/thicker stroke, possibly with a subtle glow or distinct color
-- **Locked axes**: rendered dimmer or dashed
-- Clicking an axis line toggles its active/locked state
-- There should always be at least one active axis (clicking the last active axis has no effect, or re-activates all three)
+- Is positioned at the 3D coordinates of the selected color, projected to 2D
+- Has a white ring with a colored fill matching the selected color
+- Moves when the user clicks or drags on any face
+- Can be dragged seamlessly across adjacent faces — when the cursor crosses a face boundary, the drag transitions to the neighboring face
+
+### Face Click/Drag
+
+Clicking or dragging on a face places the color dot and updates the selected color:
+
+- The two varying axes of the face are set from the click position (as a fraction of the face's current extent)
+- The fixed axis is set to the cube extent on that axis
+- The cube does NOT resize
+- During drag, if the cursor leaves the current face and enters an adjacent face, the drag seamlessly transitions to that face
 
 ## Color Space Details
 
 ### RGB Mode
 - All three channels range 0–255
-- Each face gradient is a straightforward bilinear interpolation of two channels
-- Black (0,0,0) is at the far vertex; the selected color is at the handle
+- Each face gradient is a bilinear interpolation of two channels
+- Every point in the cube is a valid sRGB color
+- Axis lines and handles colored red, green, blue
 
 ### HSB Mode
-- Hue: 0–360° (wrapping — 0° and 360° are both red)
-- Saturation: 0–100%
-- Brightness: 0–100%
-- The hue axis gradient should visually cycle through the spectrum
-- Black is at Brightness=0; White is at Saturation=0, Brightness=100%
-- Far vertex is (H=0, S=0, B=0), which is black
+- Hue: 0–360° (wrapping), Saturation: 0–100%, Brightness: 0–100%
+- Every point in the cube is a valid sRGB color
+- Axis lines and handles colored red, green, blue
+
+### OKLCH Mode
+- Lightness: 0–1 (displayed as 0–100%), Chroma: 0–0.4 (displayed as 0–40), Hue: 0–360°
+- **Not every point in the cube is a valid sRGB color.** High-chroma values at extreme lightness fall outside the sRGB gamut.
+- **Gamut clamping**: out-of-gamut colors are automatically clamped by reducing chroma while preserving lightness and hue (binary search). This means faces naturally show where the gamut thins out — colors fade toward gray near the extremes.
+- Axis lines and handles colored gray (L), orange (C), purple (H)
+- Perceptually uniform: equal steps in lightness look equally bright regardless of hue, making OKLCH ideal for palette generation and accessibility work
 
 ### Mode Switching
-- A toggle or segmented control allows switching between RGB and HSB
-- When switching modes, the current color is preserved (converted between color spaces)
-- The cube **animates** its resize transition to the equivalent values in the new space — the prism smoothly morphs from its current dimensions to the new ones, and the face gradients crossfade or interpolate during the transition
-- Animation duration should be short (~300ms) with an ease-out curve so it feels responsive but visible
+- A segmented control allows switching between RGB, HSB, and OKLCH
+- The current color is preserved (converted between color spaces)
+- The cube **animates** the transition (~300ms ease-out cubic)
 
 ## UI Components
 
 ### Primary: The 3D Cube Viewport
-- The cube rendering area, taking up the majority of the component
-- Supports mouse/touch interaction for handle dragging and axis toggling
-- Should render at a size that's comfortable for precise color selection (~200–400px per side of the viewport)
+- Canvas-rendered cube with three visible face gradients
+- Supports mouse/touch interaction for axis handle dragging and face clicking
+- Default viewport size: 300px (configurable)
 
-### Color Output Display
-- **Color swatch**: a rectangle or circle filled with the currently selected color
-- **Hex value**: displayed as `#RRGGBB`, editable — typing a valid hex value updates the cube
-- **Channel values**: show the numeric values for each channel (R, G, B and/or H, S, B)
-- **Copy button**: copies the hex value to the clipboard, with brief visual confirmation
+### Color Output Display (optional, `controls: true`)
+- **Color swatch**: filled with the selected color
+- **Hex value**: displayed as `#RRGGBB`, editable
+- **Channel values**: per-channel numeric inputs (R/G/B, H/S/B, or L/C/H)
+- **Copy button**: copies hex to clipboard
+- **Mode toggle**: segmented control for RGB / HSB / OKLCH
 
-### Mode Toggle
-- Segmented control or toggle switch for RGB / HSB
-- Compact, placed near the channel value display
+When `controls: false`, only the cube viewport is rendered — useful for embedding in custom UIs.
 
 ### Layout
 - The cube viewport is the dominant element
-- Output display and controls are below or beside the cube
-- The entire component should work at a minimum width of ~300px
+- Controls are below the cube
+- Minimum width: ~300px
 
 ## Interaction Details
 
-### Handle Dragging
-1. User presses (mousedown/touchstart) on the handle
-2. As the pointer moves, compute the delta in screen space
-3. Project the screen-space delta onto each active axis's screen-space direction
-4. Update each active axis's value by the projected amount, clamped to [0, max]
-5. Redraw the cube at the new dimensions with updated face gradients
-6. On release, finalize the value
+### Axis Handle Dragging
+1. User presses on one of the three axis handles
+2. As the pointer moves, the delta is projected onto that axis's screen-space direction
+3. The cube extent along that axis is updated, clamped to [0, 1]
+4. The selected color is clamped to stay within the new extent (if the dragged axis is the fixed axis of the dot's face, the dot tracks it; otherwise, the dot is clamped)
+5. Face gradients redraw in real time
 
-### Axis Clicking
-1. User clicks on an axis line (not the handle)
-2. Toggle that axis between active and locked
-3. Update the axis visual treatment
-4. If this would result in zero active axes, either prevent it or re-activate all three
+### Face Click/Drag
+1. User clicks on a visible face
+2. The click position is computed as (s, t) fractions within the face
+3. The selected color's two varying axes are set to s × extent and t × extent
+4. The fixed axis is set to the cube extent
+5. The color dot appears at the clicked position
+6. During drag, if the cursor moves to an adjacent face, the drag transitions seamlessly
 
 ### Direct Value Entry
-1. User clicks the hex display or a channel value field
-2. Field becomes editable
-3. On valid input, update the cube and handle position to reflect the new color
-4. On invalid input, revert to previous value
+1. User edits the hex display or a channel value field
+2. On valid input, the selected color updates and the cube extent expands if needed
+3. On invalid input, the field reverts
 
 ### Keyboard Support
-- Arrow keys nudge the handle along active axes (single-unit increments)
-- Shift+Arrow for larger increments (e.g., 10 units)
-- Tab to cycle focus between hex field, channel fields, and mode toggle
+- Arrow keys nudge the selected color along axes
+- Shift+Arrow for larger increments
 
 ## Degenerate States
 
-When one or more axis values are 0, the cube degenerates:
+When one or more cube extent values are 0:
 
 | Axes at zero | Shape | Visual treatment |
 |-------------|-------|-----------------|
-| None | Rectangular prism | Normal — three faces visible |
-| One axis | Rectangle (flat plane) | Show the plane with its 2D gradient; the zero-length axis is a line |
-| Two axes | Line segment | Show the line with a 1D gradient along the remaining axis |
-| All three | Point | Show just the handle at the origin (color is black in RGB, or mode-dependent in HSB) |
+| None | Rectangular prism | Normal |
+| One axis | Rectangle (flat plane) | 2D gradient on the plane |
+| Two axes | Line segment | 1D gradient along the remaining axis |
+| All three | Point | Just the axis handles at origin |
 
-In degenerate states:
-- The handle remains draggable — the user can pull it back out along locked-zero axes (if those axes are active)
-- The axis lines for zero-value axes should still be visible (as thin lines extending from the origin) so they can be clicked/toggled and so the handle can be dragged along them
+Axis handles remain draggable in all states — the user can always pull an axis back out.
 
 ## Technical Approach
 
 ### Platform
-- **Initial implementation**: Web (TypeScript)
+- **Current implementation**: Web (TypeScript)
 - **Future ports**: iOS (Swift/SwiftUI), macOS (Swift/AppKit or SwiftUI)
 
 ### Rendering
-- Use **HTML Canvas 2D** for the isometric projection and face rendering
-- Each face is a parallelogram in screen space; fill with computed pixel data (`ImageData`) for accurate 2D color gradients
-- Alternatively, evaluate **WebGL** if Canvas 2D performance is insufficient for real-time gradient updates during dragging
-- Target 60fps during handle dragging
+- **HTML Canvas 2D** for isometric projection and face rendering
+- Each face rendered as a 128×128 pixel gradient texture, affine-transformed to the parallelogram
+- DPR-aware rendering (retina support)
+- Target 60fps during interaction
 
 ### Architecture
-- Build as a **standalone ES module** with no framework dependencies
-- Expose a clean API for:
-  - Setting/getting the current color
-  - Listening for color change events
-  - Configuring mode (RGB/HSB)
-  - Programmatic axis locking
-- Package for npm distribution
-- Include a demo page for development and showcasing
+- **Standalone ES module** with zero runtime dependencies
+- CSS auto-injected into the JS bundle (no separate CSS import needed)
+- Clean public API: `createCubeColorPicker(container, options)`
+- Events: `on('change', callback)` / `off('change', callback)`
+- Programmatic: `getColor()`, `setColor()`, `setMode()`, `destroy()`
+- Color output includes `rgb`, `hsb`, `oklch`, and `hex`
 
-### Build Tooling
+### Build & Distribution
 - **Vite** for development server and bundling
-- **TypeScript** for type safety
-- No UI framework (vanilla DOM for the surrounding controls)
-- CSS for layout and styling of non-canvas UI elements
+- **TypeScript** with declaration files
+- Three output formats: ES module, CommonJS, UMD
+- UMD exposes `window.CubeColorPicker` for script-tag usage
+- Available via npm (`npm install cube-color-picker`) or CDN (`unpkg.com/cube-color-picker`)
 
 ### Project Structure
 ```
@@ -200,8 +212,8 @@ picker/
 ├── src/
 │   ├── index.ts              # Public API and component entry point
 │   ├── cube-renderer.ts      # Isometric projection, face rendering
-│   ├── color-math.ts         # RGB↔HSB conversion, gradient computation
-│   ├── interaction.ts        # Handle dragging, axis toggling, hit testing
+│   ├── color-math.ts         # RGB↔HSB↔OKLCH conversion, gamut clamping
+│   ├── interaction.ts        # Axis handle dragging, face click/drag, hit testing
 │   ├── types.ts              # Shared type definitions
 │   └── style.css             # Styles for non-canvas UI elements
 ├── demo/
@@ -214,21 +226,28 @@ picker/
 
 ## Resolved Decisions
 
-1. **Axis labels**: Display channel labels (R/G/B or H/S/B) at the back vertices — clear without cluttering the interaction area.
-2. **Touch targets**: Handle hit area is ≥44px for comfortable touch interaction. Visual indicator can be smaller.
-3. **Animation on mode switch**: Cube animates smoothly (~300ms ease-out) between RGB and HSB dimensions.
-4. **Alpha channel**: Not supported in v1. May be added later as a separate slider.
+1. **Axis labels**: Display channel labels at the back vertices.
+2. **Touch targets**: All handles ≥44px hit area.
+3. **Animation on mode switch**: 300ms ease-out cubic transition.
+4. **Alpha channel**: Not supported. May be added later as a separate slider.
+5. **Interaction model**: Three axis handles + face click (replaced original single-handle + axis-locking design, which couldn't reach all points without locking).
+6. **State separation**: Cube extent and selected color are independent state.
+7. **Cross-face dragging**: Color dot drags seamlessly across adjacent faces.
+8. **No edge lines**: Face gradients provide sufficient visual structure without drawn edges.
+9. **OKLCH gamut clamping**: Reduce chroma (binary search) while preserving lightness and hue.
+10. **Controls option**: `controls: false` hides all UI below the cube for embedding.
 
 ## Open Questions
 
-1. **Accessibility**: How should this control work for screen readers or users who cannot perceive the 3D visualization? A fallback to the numeric inputs may be sufficient.
-2. **Background color**: The cube will look different against light vs. dark backgrounds. Should the component enforce its own background, or adapt?
+1. **Accessibility**: How should this control work for screen readers? Numeric inputs provide a fallback when controls are shown.
+2. **Background color**: The component currently assumes a dark background. Should it adapt to light backgrounds?
 
 ## Success Criteria
 
-- The 3D cube is immediately understandable — a new user should be able to figure out how to pick a color within seconds
-- Handle dragging feels responsive and smooth (60fps)
-- The axis constraint system is discoverable and intuitive
+- The 3D cube is immediately understandable — a new user can pick a color within seconds
+- Axis handle dragging and face clicking feel responsive and smooth (60fps)
+- The three-handle + face-click model provides full coverage of the 3D color space without any axis locking
+- OKLCH mode shows meaningful gamut boundaries via natural chroma falloff
 - Color output is accurate and matches standard hex values
 - The component works as a drop-in module with a simple API
-- The rendering approach scales to the eventual native ports (the isometric math and color logic should be portable)
+- The rendering approach scales to eventual native ports
