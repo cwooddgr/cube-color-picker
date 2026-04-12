@@ -6,6 +6,13 @@ Supports RGB, HSB, and OKLCH color modes.
 
 ![cube-color-picker screenshot](screenshot.png)
 
+This repo contains two implementations:
+
+- **Web** (TypeScript, this README) — at the repo root
+- **iOS** (Swift / SwiftUI) — at [`CubeColorPicker/`](CubeColorPicker/) — see [`CubeColorPicker/README.md`](CubeColorPicker/README.md)
+
+Both share the same interaction model, color math, and visual design.
+
 ## Install
 
 ```bash

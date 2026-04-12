@@ -187,8 +187,9 @@ Axis handles remain draggable in all states — the user can always pull an axis
 ## Technical Approach
 
 ### Platform
-- **Current implementation**: Web (TypeScript)
-- **Future ports**: iOS (Swift/SwiftUI), macOS (Swift/AppKit or SwiftUI)
+- **Web**: TypeScript + HTML Canvas 2D (at the repo root)
+- **iOS**: Swift / SwiftUI Canvas (at `CubeColorPicker/`, as a Swift Package)
+- **Future ports**: macOS (Swift/AppKit or SwiftUI)
 
 ### Rendering
 - **HTML Canvas 2D** for isometric projection and face rendering
@@ -214,19 +215,29 @@ Axis handles remain draggable in all states — the user can always pull an axis
 ### Project Structure
 ```
 picker/
-├── src/
-│   ├── index.ts              # Public API and component entry point
-│   ├── cube-renderer.ts      # Isometric projection, face rendering
-│   ├── color-math.ts         # RGB↔HSB↔OKLCH conversion, gamut clamping
-│   ├── interaction.ts        # Axis handle dragging, face click/drag, hit testing
-│   ├── types.ts              # Shared type definitions
-│   └── style.css             # Styles for non-canvas UI elements
+├── src/                         # Web implementation (TypeScript)
+│   ├── index.ts                 # Public API and component entry point
+│   ├── cube-renderer.ts         # Isometric projection, face rendering
+│   ├── color-math.ts            # RGB↔HSB↔OKLCH conversion, gamut clamping
+│   ├── interaction.ts           # Axis handle dragging, face click/drag, hit testing
+│   ├── types.ts                 # Shared type definitions
+│   └── style.css                # Styles for non-canvas UI elements
 ├── demo/
-│   └── index.html            # Demo page
+│   └── index.html               # Web demo page
+├── CubeColorPicker/             # iOS implementation (Swift Package)
+│   ├── Package.swift
+│   ├── Sources/CubeColorPicker/
+│   │   ├── Models/              # ColorTypes.swift, ColorMath.swift
+│   │   ├── Renderer/            # IsometricProjection.swift, CubeRenderer.swift
+│   │   ├── Interaction/         # CubeGestureHandler.swift
+│   │   ├── State/               # CubePickerState.swift (ObservableObject)
+│   │   └── Views/               # Composable SwiftUI views
+│   ├── Tests/CubeColorPickerTests/
+│   └── Demo/                    # XcodeGen-based demo app
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
-└── SPEC.md                   # This file
+└── SPEC.md                      # This file
 ```
 
 ## Resolved Decisions
