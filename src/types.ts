@@ -10,7 +10,13 @@ export interface HSBColor {
   b: number; // 0–100
 }
 
-export type ColorMode = 'rgb' | 'hsb';
+export interface OKLCHColor {
+  l: number; // 0–1
+  c: number; // 0–0.4 (practical sRGB max ~0.33)
+  h: number; // 0–360
+}
+
+export type ColorMode = 'rgb' | 'hsb' | 'oklch';
 
 /** A point in 2D screen space. */
 export interface Vec2 {
@@ -52,6 +58,7 @@ export interface PickerOptions {
 export interface ColorOutput {
   rgb: RGBColor;
   hsb: HSBColor;
+  oklch: OKLCHColor;
   hex: string;
 }
 
@@ -71,10 +78,12 @@ export interface CubeColorPicker {
 export const AXIS_LABELS: Record<ColorMode, [string, string, string]> = {
   rgb: ['R', 'G', 'B'],
   hsb: ['H', 'S', 'B'],
+  oklch: ['L', 'C', 'H'],
 };
 
 /** Maximum raw values per channel for each mode. */
 export const AXIS_MAX: Record<ColorMode, [number, number, number]> = {
   rgb: [255, 255, 255],
   hsb: [360, 100, 100],
+  oklch: [100, 40, 360],  // L as 0–100%, C as 0–40 (×100 for display), H as 0–360°
 };

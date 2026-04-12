@@ -3,7 +3,7 @@ import type {
   PickerOptions, ColorOutput, ColorChangeCallback, CubeColorPicker,
 } from './types';
 import { AXIS_LABELS, AXIS_MAX } from './types';
-import { rgbToHsb, rgbToHex, hexToRgb, rgbToValues, valuesToRgb, valuesToChannels } from './color-math';
+import { rgbToHsb, rgbToOklch, rgbToHex, hexToRgb, rgbToValues, valuesToRgb, valuesToChannels } from './color-math';
 import { createRenderContext, render } from './cube-renderer';
 import { createInteraction } from './interaction';
 import './style.css';
@@ -70,8 +70,11 @@ export function createCubeColorPicker(
     rgbBtn.textContent = 'RGB';
     const hsbBtn = document.createElement('button');
     hsbBtn.textContent = 'HSB';
+    const oklchBtn = document.createElement('button');
+    oklchBtn.textContent = 'OKLCH';
     modeToggle.appendChild(rgbBtn);
     modeToggle.appendChild(hsbBtn);
+    modeToggle.appendChild(oklchBtn);
 
     controls.appendChild(swatch);
     controls.appendChild(hexInput);
@@ -81,6 +84,7 @@ export function createCubeColorPicker(
 
     rgbBtn.addEventListener('click', () => switchMode('rgb'));
     hsbBtn.addEventListener('click', () => switchMode('hsb'));
+    oklchBtn.addEventListener('click', () => switchMode('oklch'));
 
     copyBtn.addEventListener('click', () => {
       const hex = rgbToHex(valuesToRgb(dotValues, mode));
@@ -145,6 +149,7 @@ export function createCubeColorPicker(
     const updateModeButtons = () => {
       rgbBtn.classList.toggle('active', mode === 'rgb');
       hsbBtn.classList.toggle('active', mode === 'hsb');
+      oklchBtn.classList.toggle('active', mode === 'oklch');
     };
     updateModeButtons();
     // Expose for updateUI
@@ -269,6 +274,7 @@ export function createCubeColorPicker(
     const output: ColorOutput = {
       rgb,
       hsb: rgbToHsb(rgb),
+      oklch: rgbToOklch(rgb),
       hex: rgbToHex(rgb),
     };
     for (const cb of listeners) cb(output);
@@ -276,7 +282,7 @@ export function createCubeColorPicker(
 
   function getColor(): ColorOutput {
     const rgb = valuesToRgb(dotValues, mode);
-    return { rgb, hsb: rgbToHsb(rgb), hex: rgbToHex(rgb) };
+    return { rgb, hsb: rgbToHsb(rgb), oklch: rgbToOklch(rgb), hex: rgbToHex(rgb) };
   }
 
   // ── Initialize ────────────────────────────────────────────────────────

@@ -107,10 +107,10 @@ export function render(
 
   const verts2d = cubeVertices(cubeExtent).map(v => project(v, scale, center));
 
-  drawAxisLines(ctx, scale, center);
+  drawAxisLines(ctx, scale, center, mode);
   drawFaces(ctx, verts2d, cubeExtent, mode);
   drawAxisLabels(ctx, mode, scale, center);
-  drawAxisHandles(ctx, verts2d, rs);
+  drawAxisHandles(ctx, verts2d, rs, mode);
 
   // Draw the color dot on the face
   if (dotFace >= 0) {
@@ -124,18 +124,26 @@ export function render(
 
 // ── Axis lines ────────────────────────────────────────────────────────────
 
-function drawAxisLines(ctx: CanvasRenderingContext2D, scale: number, center: Vec2): void {
+const AXIS_COLORS: Record<ColorMode, [string, string, string]> = {
+  rgb: ['rgba(255,100,100,0.4)', 'rgba(100,255,100,0.4)', 'rgba(100,150,255,0.4)'],
+  hsb: ['rgba(255,100,100,0.4)', 'rgba(100,255,100,0.4)', 'rgba(100,150,255,0.4)'],
+  oklch: ['rgba(220,220,220,0.4)', 'rgba(255,180,60,0.4)', 'rgba(180,120,255,0.4)'],
+};
+
+const HANDLE_COLORS: Record<ColorMode, [string, string, string]> = {
+  rgb: ['rgba(255,100,100,0.9)', 'rgba(100,255,100,0.9)', 'rgba(100,150,255,0.9)'],
+  hsb: ['rgba(255,100,100,0.9)', 'rgba(100,255,100,0.9)', 'rgba(100,150,255,0.9)'],
+  oklch: ['rgba(220,220,220,0.9)', 'rgba(255,180,60,0.9)', 'rgba(180,120,255,0.9)'],
+};
+
+function drawAxisLines(ctx: CanvasRenderingContext2D, scale: number, center: Vec2, mode: ColorMode): void {
   const origin = project({ x: 0, y: 0, z: 0 }, scale, center);
   const tips = [
     project({ x: 1, y: 0, z: 0 }, scale, center),
     project({ x: 0, y: 1, z: 0 }, scale, center),
     project({ x: 0, y: 0, z: 1 }, scale, center),
   ];
-  const colors = [
-    'rgba(255,100,100,0.4)',
-    'rgba(100,255,100,0.4)',
-    'rgba(100,150,255,0.4)',
-  ];
+  const colors = AXIS_COLORS[mode];
   ctx.lineWidth = 1.5;
   for (let i = 0; i < tips.length; i++) {
     ctx.beginPath();
@@ -279,9 +287,9 @@ function drawAxisLabels(ctx: CanvasRenderingContext2D, mode: ColorMode, scale: n
 
 // ── Axis handles ──────────────────────────────────────────────────────────
 
-function drawAxisHandles(ctx: CanvasRenderingContext2D, verts2d: Vec2[], rs: RenderState): void {
-  const handleVerts = [1, 2, 3]; // x, y, z axis endpoints
-  const colors = ['rgba(255,100,100,0.9)', 'rgba(100,255,100,0.9)', 'rgba(100,150,255,0.9)'];
+function drawAxisHandles(ctx: CanvasRenderingContext2D, verts2d: Vec2[], rs: RenderState, mode: ColorMode): void {
+  const handleVerts = [1, 2, 3];
+  const colors = HANDLE_COLORS[mode];
 
   for (let i = 0; i < 3; i++) {
     const pos = verts2d[handleVerts[i]];
