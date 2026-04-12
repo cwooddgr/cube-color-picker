@@ -188,7 +188,7 @@ Axis handles remain draggable in all states — the user can always pull an axis
 
 ### Platform
 - **Web**: TypeScript + HTML Canvas 2D (at the repo root)
-- **iOS**: Swift / SwiftUI Canvas (at `CubeColorPicker/`, as a Swift Package)
+- **iOS**: Swift / SwiftUI Canvas — separate repo at [cwooddgr/cube-color-picker-swift](https://github.com/cwooddgr/cube-color-picker-swift)
 - **Future ports**: macOS (Swift/AppKit or SwiftUI)
 
 ### Rendering
@@ -224,21 +224,13 @@ picker/
 │   └── style.css                # Styles for non-canvas UI elements
 ├── demo/
 │   └── index.html               # Web demo page
-├── CubeColorPicker/             # iOS implementation (Swift Package)
-│   ├── Package.swift
-│   ├── Sources/CubeColorPicker/
-│   │   ├── Models/              # ColorTypes.swift, ColorMath.swift
-│   │   ├── Renderer/            # IsometricProjection.swift, CubeRenderer.swift
-│   │   ├── Interaction/         # CubeGestureHandler.swift
-│   │   ├── State/               # CubePickerState.swift (ObservableObject)
-│   │   └── Views/               # Composable SwiftUI views
-│   ├── Tests/CubeColorPickerTests/
-│   └── Demo/                    # XcodeGen-based demo app
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
 └── SPEC.md                      # This file
 ```
+
+The iOS implementation lives in its own repo: [cwooddgr/cube-color-picker-swift](https://github.com/cwooddgr/cube-color-picker-swift).
 
 ## Resolved Decisions
 
