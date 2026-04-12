@@ -413,3 +413,54 @@ export function faceHitTest(
     t: Math.max(0, Math.min(1, t)),
   };
 }
+
+/**
+ * Like faceHitTest but always returns a result (clamped to 0–1),
+ * even when the cursor is far outside the face. Used with Option-drag
+ * to lock the dot to the current face.
+ */
+export function faceHitTestUnclamped(
+  faceIndex: number,
+  point: Vec2,
+  cubeExtent: Vec3,
+  scale: number,
+  center: Vec2,
+): { s: number; t: number } | null {
+  const face = FACES[faceIndex];
+  const ext = [cubeExtent.x, cubeExtent.y, cubeExtent.z];
+  const uMax = ext[face.uAxis];
+  const vMax = ext[face.vAxis];
+
+  if (uMax < 0.002 || vMax < 0.002) return null;
+
+  const faceOrigin: Vec3 = { x: 0, y: 0, z: 0 };
+  const keys: (keyof Vec3)[] = ['x', 'y', 'z'];
+  (faceOrigin as any)[keys[face.fixedAxis]] = ext[face.fixedAxis];
+
+  const uEnd: Vec3 = { ...faceOrigin };
+  (uEnd as any)[keys[face.uAxis]] = uMax;
+  const vEnd: Vec3 = { ...faceOrigin };
+  (vEnd as any)[keys[face.vAxis]] = vMax;
+
+  const O = project(faceOrigin, scale, center);
+  const U = project(uEnd, scale, center);
+  const V = project(vEnd, scale, center);
+
+  const ax = U.x - O.x;
+  const ay = U.y - O.y;
+  const bx = V.x - O.x;
+  const by = V.y - O.y;
+
+  const det = ax * by - ay * bx;
+  if (Math.abs(det) < 1e-6) return null;
+
+  const dx = point.x - O.x;
+  const dy = point.y - O.y;
+  const s = (dx * by - dy * bx) / det;
+  const t = (dy * ax - dx * ay) / det;
+
+  return {
+    s: Math.max(0, Math.min(1, s)),
+    t: Math.max(0, Math.min(1, t)),
+  };
+}

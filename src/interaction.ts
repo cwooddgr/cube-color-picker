@@ -3,6 +3,7 @@ import {
   getAxisHandlePos,
   getAxisDirections,
   faceHitTest,
+  faceHitTestUnclamped,
   FACES,
   type RenderState,
   DEFAULT_RENDER_STATE,
@@ -116,16 +117,29 @@ export function createInteraction(
   // ── Face click/drag (changes dotValues only, not cubeExtent) ──────────
 
   let dragFace = -1;
+  let faceShiftLock: 'u' | 'v' | null = null; // shift-drag axis lock
+  let faceShiftStart: { s: number; t: number } | null = null; // initial (s,t) when shift-drag began
+  let faceShiftPending = false; // shift held but lock direction not yet determined
 
-  function startFaceDrag(faceIndex: number, s: number, t: number): void {
+  function startFaceDrag(faceIndex: number, s: number, t: number, shift: boolean): void {
     dragFace = faceIndex;
     state.draggingFace = faceIndex;
-    applyFaceClick(faceIndex, s, t);
+    faceShiftLock = null;
+    faceShiftStart = null;
+    faceShiftPending = false;
+
+    if (shift) {
+      // Shift held: record starting position, wait for movement to determine lock axis
+      faceShiftPending = true;
+      faceShiftStart = { s, t };
+    }
+
+    applyFaceValues(faceIndex, s, t);
     canvas.style.cursor = 'crosshair';
     requestRender();
   }
 
-  function applyFaceDrag(pt: Vec2): void {
+  function applyFaceDrag(pt: Vec2, shift: boolean, alt: boolean): void {
     if (dragFace < 0) return;
 
     const ext = getCubeExtent();
@@ -136,8 +150,8 @@ export function createInteraction(
     let hit = faceHitTest(dragFace, pt, ext, scale, center);
     let targetFace = dragFace;
 
-    // If cursor left the current face, try adjacent faces
-    if (!hit) {
+    // If cursor left the current face, try adjacent faces (unless Option locks to face)
+    if (!hit && !alt) {
       for (let fi = FACES.length - 1; fi >= 0; fi--) {
         if (fi === dragFace) continue;
         hit = faceHitTest(fi, pt, ext, scale, center);
@@ -148,21 +162,59 @@ export function createInteraction(
       }
     }
 
-    if (hit) {
+    // Option key: clamp to current face even if cursor is outside
+    if (!hit && alt) {
+      hit = faceHitTestUnclamped(dragFace, pt, ext, scale, center);
+      targetFace = dragFace;
+    }
+
+    if (!hit) { requestRender(); return; }
+
+    // If we switched faces, reset shift lock
+    if (targetFace !== dragFace) {
       dragFace = targetFace;
       state.draggingFace = targetFace;
-      applyFaceClick(targetFace, hit.s, hit.t);
+      faceShiftLock = null;
+      faceShiftPending = false;
+      faceShiftStart = null;
     }
+
+    let { s, t } = hit;
+
+    // Shift-drag axis locking
+    if (shift && faceShiftStart) {
+      if (faceShiftPending) {
+        // Determine lock direction once movement exceeds threshold
+        const ds = Math.abs(s - faceShiftStart.s);
+        const dt = Math.abs(t - faceShiftStart.t);
+        const threshold = 0.02;
+        if (ds > threshold || dt > threshold) {
+          faceShiftLock = ds >= dt ? 'u' : 'v';
+          faceShiftPending = false;
+        }
+      }
+
+      if (faceShiftLock === 'u') {
+        t = faceShiftStart.t; // lock v-axis
+      } else if (faceShiftLock === 'v') {
+        s = faceShiftStart.s; // lock u-axis
+      }
+    } else if (!shift) {
+      // Shift released mid-drag: clear lock
+      faceShiftLock = null;
+      faceShiftPending = false;
+      faceShiftStart = null;
+    }
+
+    applyFaceValues(targetFace, s, t);
     requestRender();
   }
 
-  function applyFaceClick(faceIndex: number, s: number, t: number): void {
+  function applyFaceValues(faceIndex: number, s: number, t: number): void {
     const face = FACES[faceIndex];
     const ext = getCubeExtent();
     const keys: (keyof Vec3)[] = ['x', 'y', 'z'];
 
-    // The two varying axes are set from the click position (fraction of cubeExtent)
-    // The fixed axis is set to the cube extent on that axis
     const newDot: Vec3 = { ...getDotValues() };
     (newDot as any)[keys[face.uAxis]] = s * ext[keys[face.uAxis]];
     (newDot as any)[keys[face.vAxis]] = t * ext[keys[face.vAxis]];
@@ -174,6 +226,9 @@ export function createInteraction(
   function endFaceDrag(): void {
     dragFace = -1;
     state.draggingFace = -1;
+    faceShiftLock = null;
+    faceShiftPending = false;
+    faceShiftStart = null;
   }
 
   // ── Mouse events ──────────────────────────────────────────────────────
@@ -191,7 +246,7 @@ export function createInteraction(
     const faceHit = hitTestFace(pt);
     if (faceHit) {
       e.preventDefault();
-      startFaceDrag(faceHit.faceIndex, faceHit.s, faceHit.t);
+      startFaceDrag(faceHit.faceIndex, faceHit.s, faceHit.t, e.shiftKey);
     }
   }
 
@@ -206,7 +261,7 @@ export function createInteraction(
 
     if (dragFace >= 0) {
       e.preventDefault();
-      applyFaceDrag(pt);
+      applyFaceDrag(pt, e.shiftKey, e.altKey);
       return;
     }
 
@@ -246,14 +301,14 @@ export function createInteraction(
     if (axisHit >= 0) { e.preventDefault(); startAxisDrag(axisHit, pt); return; }
 
     const faceHit = hitTestFace(pt);
-    if (faceHit) { e.preventDefault(); startFaceDrag(faceHit.faceIndex, faceHit.s, faceHit.t); }
+    if (faceHit) { e.preventDefault(); startFaceDrag(faceHit.faceIndex, faceHit.s, faceHit.t, false); }
   }
 
   function onTouchMove(e: TouchEvent): void {
     if (e.touches.length !== 1) return;
     const pt = canvasPoint(e.touches[0]);
     if (dragAxis >= 0) { e.preventDefault(); applyAxisDrag(pt); }
-    else if (dragFace >= 0) { e.preventDefault(); applyFaceDrag(pt); }
+    else if (dragFace >= 0) { e.preventDefault(); applyFaceDrag(pt, false, false); }
   }
 
   function onTouchEnd(_e: TouchEvent): void {
