@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   // Dev mode: serve the demo page
   if (command === 'serve') {
     return {
@@ -15,7 +15,24 @@ export default defineConfig(({ command }) => {
     };
   }
 
-  // Build mode: produce the library bundle
+  // Demo build: produce a static site for GitHub Pages
+  if (mode === 'demo') {
+    return {
+      root: 'demo',
+      base: '/cube-color-picker/',
+      resolve: {
+        alias: {
+          'cube-color-picker': resolve(__dirname, 'src/index.ts'),
+        },
+      },
+      build: {
+        outDir: resolve(__dirname, 'demo-dist'),
+        emptyOutDir: true,
+      },
+    };
+  }
+
+  // Library build: produce the package bundle
   return {
     plugins: [cssInjectedByJsPlugin()],
     build: {

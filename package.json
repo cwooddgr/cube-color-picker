@@ -25,6 +25,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && tsc --emitDeclarationOnly",
+    "build:demo": "vite build --mode demo",
     "preview": "vite preview",
     "prepublishOnly": "npm run build"
   },
@@ -42,7 +43,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cwood/cube-color-picker"
+    "url": "https://github.com/cwooddgr/cube-color-picker"
   },
   "devDependencies": {
     "typescript": "^5.4.0",
