@@ -4,6 +4,8 @@ A 3D cube color picker. The cube is rendered in isometric projection with three 
 
 Supports RGB, HSB, and OKLCH color modes.
 
+[Try it on the web.](https://cwooddgr.github.io/cube-color-picker)
+
 ![cube-color-picker screenshot](screenshot.png)
 
 > **Building for iOS or macOS?** The SwiftUI port lives at [cwooddgr/cube-color-picker-swift](https://github.com/cwooddgr/cube-color-picker-swift). Same interaction model, color math, and visual design.
