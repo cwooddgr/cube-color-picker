@@ -15,7 +15,8 @@ export default defineConfig(({ command, mode }) => {
     };
   }
 
-  // Demo build: produce a static site for GitHub Pages
+  // Demo build: static site served at https://dgrlabs.co/cube-color-picker/
+  // (copied into the dgrlabs_co repo by `npm run publish:demo`)
   if (mode === 'demo') {
     return {
       root: 'demo',

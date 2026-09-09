@@ -26,6 +26,7 @@
     "dev": "vite",
     "build": "vite build && tsc --emitDeclarationOnly",
     "build:demo": "vite build --mode demo",
+    "publish:demo": "npm run build:demo && rsync -a --delete demo-dist/ ../dgrlabs_co/cube-color-picker/",
     "preview": "vite preview",
     "prepublishOnly": "npm run build"
   },

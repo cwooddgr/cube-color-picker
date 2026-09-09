@@ -4,7 +4,7 @@ A 3D cube color picker. The cube is rendered in isometric projection with three 
 
 Supports RGB, HSB, and OKLCH color modes.
 
-[Try it on the web.](https://cwooddgr.github.io/cube-color-picker)
+[Try it on the web.](https://dgrlabs.co/cube-color-picker/)
 
 ![cube-color-picker screenshot](screenshot.png)
 
