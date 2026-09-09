@@ -26,11 +26,30 @@
       font-weight: 400;
       color: #888;
     }
+    footer {
+      display: flex;
+      gap: 20px;
+      font-size: 0.85rem;
+      color: #888;
+    }
+    footer a {
+      color: #aaa;
+      text-decoration: none;
+      border-bottom: 1px solid #444;
+    }
+    footer a:hover {
+      color: #e0e0e0;
+      border-bottom-color: #aaa;
+    }
   </style>
 </head>
 <body>
   <div id="app">
     <div id="picker"></div>
+    <footer>
+      <a href="https://github.com/cwooddgr/cube-color-picker">Web component on GitHub</a>
+      <a href="https://github.com/cwooddgr/cube-color-picker-swift">Swift package on GitHub</a>
+    </footer>
   </div>
   <script type="module">
     import { createCubeColorPicker } from 'cube-color-picker';
